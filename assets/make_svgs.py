@@ -1,4 +1,10 @@
-"""Generates the animated profile banner and the project/stack matrix, dark and light."""
+"""Generates the animated profile banner and the project/stack matrix, dark and light.
+
+Redesign (2026-11-28): the banner trace now runs through four pads
+(ESP32 -> Firebase -> FastAPI -> Web and Android) so the middle of the
+board is no longer a dead run, and a gold "Open to work" status sits
+top-right. The matrix gains Kairos Online and BLE Asset Tracker.
+"""
 import base64
 import math
 import sys
@@ -20,9 +26,11 @@ FONTS = f"""@font-face{{font-family:Chakra;font-weight:600;src:url(data:font/wof
 # ---------------------------------------------------------------- banner
 
 W, H = 1200, 340
-# Trace: board → cloud → screen, routed like a PCB track with 45° bends.
-PTS = [(24, 278), (190, 278), (230, 238), (560, 238), (600, 278), (1000, 278), (1040, 238), (1176, 238)]
-PADS = [((190, 278), "ESP32 firmware"), ((395, 238), "Firebase"), ((1040, 238), "Web and Android")]
+# Trace: board -> cloud -> API -> screen, routed like a PCB track with 45 deg bends.
+PTS = [(24, 278), (150, 278), (190, 238), (380, 238), (420, 278), (600, 278),
+       (640, 238), (820, 238), (860, 278), (980, 278), (1020, 238), (1176, 238)]
+PADS = [((150, 278), "ESP32 firmware"), ((300, 238), "Firebase"),
+        ((730, 238), "FastAPI"), ((1090, 238), "Web and Android")]
 
 
 def seglen(a, b):
@@ -73,12 +81,13 @@ def banner(t):
     )
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-labelledby="t d">
 <title id="t">SK Arif Hossain</title>
-<desc id="d">I build the whole path: firmware on the board, the cloud in between, the app in your hand. A signal travels along a circuit trace from an ESP32 pad to Firebase to a web and Android pad.</desc>
+<desc id="d">I build the whole path: firmware on the board, the cloud in between, the app in your hand. A signal travels along a circuit trace from an ESP32 pad to Firebase to a FastAPI pad to a web and Android pad.</desc>
 <style>
 {FONTS}
 .name{{font:600 62px Chakra,'Segoe UI',sans-serif;fill:{c['text']};letter-spacing:-.5px}}
 .tag{{font:400 22px Chakra,'Segoe UI',sans-serif;fill:{c['text']}}}
 .meta{{font:400 17px Chakra,'Segoe UI',sans-serif;fill:{c['muted']}}}
+.status{{font:400 17px Chakra,'Segoe UI',sans-serif;fill:{c['pad']}}}
 .lab{{font:400 15px Chakra,'Segoe UI',sans-serif;fill:{c['muted']}}}
 .glow{{opacity:0}}
 .pulse{{stroke-dasharray:46 1000;stroke-dashoffset:1000;animation:run {dur}s linear infinite}}
@@ -92,6 +101,8 @@ def banner(t):
 <text x="58" y="156" class="tag">I build the whole path: firmware on the board, the cloud in between,</text>
 <text x="58" y="186" class="tag">and the app in your hand.</text>
 <text x="58" y="72" class="meta" dy="-24">B.Tech IT 2027, IoT intern at Maxbridge Solutions, Kolkata</text>
+<circle cx="968" cy="47" r="5" fill="{c['lit']}"/>
+<text x="1144" y="52" text-anchor="end" class="status">Open to work — 2027</text>
 <path d="{d}" fill="none" stroke="{c['trace']}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
 <path class="pulse" d="{d}" pathLength="1000" fill="none" stroke="{c['signal']}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
 {''.join(glows)}
@@ -105,9 +116,11 @@ ROWS = [
     ("Haven", "ESP32 relay controller", {0, 1, 2, 3}),
     ("ExamSphere", "Exam-prep platform", {1, 2, 3}),
     ("Kairos", "Offline music player", {3}),
+    ("Kairos Online", "Streaming music player", {1, 3}),
     ("CareerPilot", "Resume-to-job AI agent", {1, 2, 4}),
     ("StudyPilot", "Multi-model Chrome extension", {2, 4}),
     ("SignBridge", "Sign language prototype", {2, 4}),
+    ("Asset Tracker", "BLE indoor positioning", {0, 1, 2}),
 ]
 
 
@@ -135,7 +148,7 @@ def matrix(t):
             else:
                 parts.append(f'<circle cx="{cx}" cy="{y}" r="5" fill="none" stroke="{c["ring"]}" stroke-width="1.5"/>')
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{MW}" height="{MH}" viewBox="0 0 {MW} {MH}" role="img" aria-labelledby="mt">
-<title id="mt">Which layers each project covers: Haven covers hardware, cloud, web and Android. ExamSphere covers cloud, web and Android. Kairos is Android. CareerPilot covers cloud, web and AI. StudyPilot and SignBridge cover web and AI.</title>
+<title id="mt">Which layers each project covers: Haven covers hardware, cloud, web and Android. ExamSphere covers cloud, web and Android. Kairos is Android. Kairos Online covers cloud and Android. CareerPilot covers cloud, web and AI. StudyPilot and SignBridge cover web and AI. Asset Tracker covers hardware, cloud and web.</title>
 <style>
 {FONTS}
 .col{{font:400 16px Chakra,'Segoe UI',sans-serif;fill:{c['muted']}}}
